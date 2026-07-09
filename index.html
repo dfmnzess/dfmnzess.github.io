@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Davi Freire de Menezes — Backend Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0E11;
+    --surface: #12161B;
+    --surface-2: #171C22;
+    --border: #232A32;
+    --text: #E8E6E1;
+    --text-dim: #8B9199;
+    --amber: #FFB020;
+    --amber-dim: #8A6420;
+    --teal: #4A7A6D;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+
+  ::selection{ background:var(--amber); color:var(--bg); }
+
+  a{ color:inherit; text-decoration:none; }
+
+  .container{
+    max-width:920px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+
+  /* ---------- scanline / grid texture ---------- */
+  .grid-bg{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(255,176,32,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,176,32,0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 0%, transparent 70%);
+  }
+
+  /* ---------- nav ---------- */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    background:rgba(11,14,17,0.85);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-inner{
+    max-width:920px; margin:0 auto; padding:16px 24px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .nav-brand{
+    font-family:var(--mono); font-size:14px; font-weight:600;
+    color:var(--amber);
+  }
+  .nav-brand::before{ content:"~/ "; color:var(--text-dim); }
+  .nav-links{ display:flex; gap:28px; font-family:var(--mono); font-size:13px; }
+  .nav-links a{ color:var(--text-dim); transition:color .2s; }
+  .nav-links a:hover{ color:var(--amber); }
+  .nav-links a::before{ content:"./"; color:var(--teal); }
+
+  /* ---------- hero / terminal boot ---------- */
+  .hero{
+    min-height:100vh;
+    display:flex; flex-direction:column; justify-content:center;
+    padding-top:100px; padding-bottom:60px;
+    position:relative; z-index:1;
+  }
+
+  .terminal{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+    overflow:hidden;
+  }
+  .terminal-bar{
+    display:flex; align-items:center; gap:8px;
+    padding:10px 14px;
+    background:var(--surface-2);
+    border-bottom:1px solid var(--border);
+  }
+  .dot{ width:10px; height:10px; border-radius:50%; }
+  .dot.r{ background:#FF5F57; }
+  .dot.y{ background:#FEBC2E; }
+  .dot.g{ background:#28C840; }
+  .terminal-title{
+    margin-left:8px; font-family:var(--mono); font-size:12px; color:var(--text-dim);
+  }
+  .terminal-body{
+    padding:28px 24px 32px;
+    font-family:var(--mono); font-size:14px;
+    min-height:280px;
+  }
+  .boot-line{
+    color:var(--text-dim);
+    margin-bottom:6px;
+    opacity:0;
+  }
+  .boot-line .ok{ color:var(--teal); font-weight:600; }
+  .boot-line.show{ opacity:1; }
+  .prompt-line{
+    margin-top:18px;
+    color:var(--text);
+    font-size:16px;
+  }
+  .prompt-line .sym{ color:var(--amber); }
+  #typed-name{ color:var(--amber); font-weight:700; }
+  #typed-role{ color:var(--text); }
+  .cursor{
+    display:inline-block; width:8px; height:18px;
+    background:var(--amber);
+    vertical-align:middle; margin-left:2px;
+    animation:blink 1s step-end infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .hero-sub{
+    margin-top:28px; font-family:var(--mono); font-size:13px; color:var(--text-dim);
+    display:flex; align-items:center; gap:10px; opacity:0; transition:opacity .6s ease;
+  }
+  .hero-sub.show{ opacity:1; }
+  .status-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:3px 10px; border:1px solid var(--teal); border-radius:20px;
+    color:var(--teal); font-size:11px; letter-spacing:.05em;
+  }
+  .status-pill::before{
+    content:""; width:6px; height:6px; border-radius:50%; background:var(--teal);
+    box-shadow:0 0 8px var(--teal);
+  }
+
+  /* ---------- section headers ---------- */
+  .section{ position:relative; z-index:1; padding:90px 0; }
+  .section-label{
+    font-family:var(--mono); font-size:12px; color:var(--amber);
+    letter-spacing:.12em; text-transform:uppercase;
+    display:flex; align-items:center; gap:10px; margin-bottom:16px;
+  }
+  .section-label::before{ content:"// "; color:var(--amber-dim); }
+  .section-title{
+    font-family:var(--mono); font-size:28px; font-weight:600; color:var(--text);
+    margin-bottom:36px;
+  }
+
+  .reveal{
+    opacity:0; transform:translateY(24px);
+    transition:opacity .7s ease, transform .7s ease;
+  }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+
+  /* ---------- about ---------- */
+  .about-grid{
+    display:grid; grid-template-columns:1.3fr 1fr; gap:40px;
+  }
+  .about-text p{ color:var(--text-dim); margin-bottom:16px; font-size:15px; }
+  .about-text strong{ color:var(--text); font-weight:600; }
+
+  .log-box{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:20px;
+    font-family:var(--mono); font-size:12.5px;
+  }
+  .log-box .log-title{ color:var(--text-dim); margin-bottom:14px; font-size:11px; letter-spacing:.08em; }
+  .log-row{
+    display:flex; justify-content:space-between;
+    padding:7px 0; border-bottom:1px solid var(--border); color:var(--text-dim);
+  }
+  .log-row:last-child{ border-bottom:none; }
+  .log-row span:last-child{ color:var(--text); }
+
+  /* ---------- skills ---------- */
+  .services{
+    display:grid; grid-template-columns:repeat(2,1fr); gap:14px;
+  }
+  .service{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:18px 20px;
+    display:flex; justify-content:space-between; align-items:center;
+    transition:border-color .2s;
+  }
+  .service:hover{ border-color:var(--amber-dim); }
+  .service-name{ font-family:var(--mono); font-size:14px; }
+  .service-name .path{ color:var(--text-dim); font-size:12px; display:block; margin-top:2px; }
+  .service-status{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.06em;
+    color:var(--teal); border:1px solid var(--teal); border-radius:20px;
+    padding:3px 9px; white-space:nowrap;
+  }
+
+  /* ---------- projects ---------- */
+  .project-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:26px 28px;
+    margin-bottom:18px;
+    transition:border-color .2s, transform .2s;
+  }
+  .project-card:hover{ border-color:var(--amber-dim); transform:translateY(-2px); }
+  .project-head{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:10px;
+    flex-wrap:wrap;
+  }
+  .project-name{ font-family:var(--mono); font-size:17px; font-weight:600; color:var(--text); }
+  .project-tag{
+    font-family:var(--mono); font-size:10.5px; color:var(--amber);
+    border:1px solid var(--amber-dim); border-radius:20px; padding:3px 10px;
+    letter-spacing:.05em; white-space:nowrap;
+  }
+  .project-desc{ color:var(--text-dim); font-size:14.5px; margin-bottom:14px; }
+  .project-stack{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .stack-chip{
+    font-family:var(--mono); font-size:11px; color:var(--text-dim);
+    background:var(--surface-2); border:1px solid var(--border);
+    border-radius:4px; padding:3px 8px;
+  }
+  .project-links{ display:flex; gap:18px; }
+  .project-links a{
+    font-family:var(--mono); font-size:12.5px; color:var(--teal);
+    display:flex; align-items:center; gap:5px;
+  }
+  .project-links a:hover{ color:var(--amber); }
+
+  /* ---------- timeline ---------- */
+  .timeline{ position:relative; padding-left:28px; }
+  .timeline::before{
+    content:""; position:absolute; left:5px; top:6px; bottom:6px; width:1px;
+    background:var(--border);
+  }
+  .tl-item{ position:relative; padding-bottom:32px; }
+  .tl-item:last-child{ padding-bottom:0; }
+  .tl-dot{
+    position:absolute; left:-28px; top:4px; width:11px; height:11px;
+    border-radius:50%; background:var(--bg); border:2px solid var(--amber);
+  }
+  .tl-year{ font-family:var(--mono); font-size:12px; color:var(--amber); margin-bottom:4px; }
+  .tl-role{ font-weight:600; font-size:15px; margin-bottom:4px; }
+  .tl-desc{ color:var(--text-dim); font-size:14px; }
+
+  /* ---------- contact / footer ---------- */
+  .contact-box{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:40px;
+    text-align:center;
+  }
+  .contact-title{ font-family:var(--mono); font-size:22px; margin-bottom:12px; }
+  .contact-title .sym{ color:var(--amber); }
+  .contact-desc{ color:var(--text-dim); margin-bottom:28px; font-size:14.5px; }
+  .contact-links{ display:flex; justify-content:center; gap:16px; flex-wrap:wrap; }
+  .contact-btn{
+    font-family:var(--mono); font-size:13px;
+    border:1px solid var(--amber-dim); color:var(--amber);
+    border-radius:6px; padding:10px 20px;
+    transition:background .2s, color .2s;
+  }
+  .contact-btn:hover{ background:var(--amber); color:var(--bg); }
+  .contact-btn.ghost{ border-color:var(--border); color:var(--text-dim); }
+  .contact-btn.ghost:hover{ background:var(--surface-2); color:var(--text); }
+
+  footer{
+    text-align:center; padding:30px 0 40px;
+    font-family:var(--mono); font-size:11px; color:var(--text-dim);
+    position:relative; z-index:1;
+  }
+
+  @media (max-width:720px){
+    .about-grid{ grid-template-columns:1fr; }
+    .services{ grid-template-columns:1fr; }
+    .nav-links{ gap:16px; font-size:11.5px; }
+    .terminal-body{ font-size:12.5px; }
+    .prompt-line{ font-size:14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+    .reveal{ opacity:1; transform:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand">dfmnzess</div>
+    <div class="nav-links">
+      <a href="#about">about</a>
+      <a href="#skills">skills</a>
+      <a href="#projects">projects</a>
+      <a href="#contact">contact</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="container">
+    <div class="terminal">
+      <div class="terminal-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="terminal-title">davi@portfolio: ~/profile</span>
+      </div>
+      <div class="terminal-body" id="terminal-body">
+        <div class="boot-line" data-line="0">[    0.0021] booting profile kernel...</div>
+        <div class="boot-line" data-line="1">[    0.1140] loading module: <span class="ok">education</span> ............ <span class="ok">OK</span></div>
+        <div class="boot-line" data-line="2">[    0.2200] loading module: <span class="ok">java-backend</span> ......... <span class="ok">OK</span></div>
+        <div class="boot-line" data-line="3">[    0.3350] loading module: <span class="ok">discipline.mil</span> ....... <span class="ok">OK</span></div>
+        <div class="boot-line" data-line="4">[    0.4500] all systems nominal.</div>
+        <div class="prompt-line">
+          <span class="sym">&gt;</span> <span id="typed-name"></span><span id="typed-role"></span><span class="cursor"></span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-sub" id="hero-sub">
+      <span class="status-pill">STATUS: OPEN TO WORK</span>
+      <span>Ibirama, SC — Brazil</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="about">
+  <div class="container reveal">
+    <div class="section-label">01_profile</div>
+    <h2 class="section-title">About</h2>
+    <div class="about-grid">
+      <div class="about-text">
+        <p>I'm <strong>Davi Freire de Menezes</strong>, a Software Engineering student at <strong>UDESC</strong> focused on back-end development. My path into tech didn't start in a classroom — it started with a background in the military, where I built habits that turn out to matter a lot in engineering: discipline, precision under pressure, and following a process through to the end.</p>
+        <p>Right now I'm deep in <strong>Java and Spring Boot</strong>, building REST APIs the way I'd build anything that needs to hold up under real conditions — layered, tested, and documented. I'm looking for my first professional opportunity in software development.</p>
+      </div>
+      <div class="log-box">
+        <div class="log-title">// profile.status</div>
+        <div class="log-row"><span>role</span><span>Backend Developer</span></div>
+        <div class="log-row"><span>stack</span><span>Java / Spring Boot</span></div>
+        <div class="log-row"><span>education</span><span>UDESC — Software Eng.</span></div>
+        <div class="log-row"><span>background</span><span>Military → Tech</span></div>
+        <div class="log-row"><span>location</span><span>Ibirama, SC, BR</span></div>
+        <div class="log-row"><span>availability</span><span>Open to work</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="skills">
+  <div class="container reveal">
+    <div class="section-label">02_stack</div>
+    <h2 class="section-title">Skills</h2>
+    <div class="services">
+      <div class="service">
+        <div class="service-name">Java<span class="path">/core/language</span></div>
+        <div class="service-status">RUNNING</div>
+      </div>
+      <div class="service">
+        <div class="service-name">Spring Boot<span class="path">/framework</span></div>
+        <div class="service-status">RUNNING</div>
+      </div>
+      <div class="service">
+        <div class="service-name">Spring Data JPA<span class="path">/persistence</span></div>
+        <div class="service-status">RUNNING</div>
+      </div>
+      <div class="service">
+        <div class="service-name">REST APIs<span class="path">/architecture</span></div>
+        <div class="service-status">RUNNING</div>
+      </div>
+      <div class="service">
+        <div class="service-name">SQL / H2 / PostgreSQL<span class="path">/database</span></div>
+        <div class="service-status">RUNNING</div>
+      </div>
+      <div class="service">
+        <div class="service-name">Git & GitHub<span class="path">/tooling</span></div>
+        <div class="service-status">RUNNING</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="projects">
+  <div class="container reveal">
+    <div class="section-label">03_deployments</div>
+    <h2 class="section-title">Projects</h2>
+
+    <div class="project-card">
+      <div class="project-head">
+        <div class="project-name">To-Do List API</div>
+        <div class="project-tag">v1.0 — stable</div>
+      </div>
+      <div class="project-desc">A REST API for task management built to practice layered architecture end-to-end: entities, DTOs, services, centralized exception handling, and validation. Returns clean 404/400 responses instead of raw stack traces.</div>
+      <div class="project-stack">
+        <span class="stack-chip">Java 17</span>
+        <span class="stack-chip">Spring Boot</span>
+        <span class="stack-chip">Spring Data JPA</span>
+        <span class="stack-chip">H2</span>
+        <span class="stack-chip">Bean Validation</span>
+      </div>
+      <div class="project-links">
+        <a href="https://github.com/dfmnzess/todolist-api" target="_blank" rel="noopener">→ source</a>
+      </div>
+    </div>
+
+    <div class="project-card">
+      <div class="project-head">
+        <div class="project-name">Auth API (JWT)</div>
+        <div class="project-tag">in progress</div>
+      </div>
+      <div class="project-desc">A Spring Security + JWT authentication service — password hashing, token issuance, and protected routes via a custom filter chain.</div>
+      <div class="project-stack">
+        <span class="stack-chip">Java 17</span>
+        <span class="stack-chip">Spring Security</span>
+        <span class="stack-chip">JWT</span>
+        <span class="stack-chip">BCrypt</span>
+      </div>
+      <div class="project-links">
+        <a href="https://github.com/dfmnzess" target="_blank" rel="noopener">→ source coming soon</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="path">
+  <div class="container reveal">
+    <div class="section-label">04_timeline</div>
+    <h2 class="section-title">Path so far</h2>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-year">Military service</div>
+        <div class="tl-role">Discipline before code</div>
+        <div class="tl-desc">Built the habits that transfer directly into engineering: attention to detail, accountability, and following process under pressure.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-year">UDESC — in progress</div>
+        <div class="tl-role">Software Engineering</div>
+        <div class="tl-desc">Studying data structures, logic, and systems fundamentals, with a growing focus on back-end development.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-year">Now</div>
+        <div class="tl-role">Backend Developer, in the making</div>
+        <div class="tl-desc">Building Java/Spring Boot projects from the ground up and looking for a first professional opportunity.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="contact">
+  <div class="container reveal">
+    <div class="contact-box">
+      <div class="contact-title"><span class="sym">&gt;</span> get_in_touch()</div>
+      <div class="contact-desc">Open to junior back-end roles, internships, and freelance work. Let's talk.</div>
+      <div class="contact-links">
+        <a class="contact-btn" href="https://github.com/dfmnzess" target="_blank" rel="noopener">GitHub</a>
+        <a class="contact-btn ghost" href="mailto:your-email@example.com">Email</a>
+        <a class="contact-btn ghost" href="#" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  © 2026 Davi Freire de Menezes — built with Java in mind, HTML in hand.
+</footer>
+
+<script>
+  // Terminal boot sequence
+  const bootLines = document.querySelectorAll('.boot-line');
+  const heroSub = document.getElementById('hero-sub');
+  const typedName = document.getElementById('typed-name');
+  const typedRole = document.getElementById('typed-role');
+
+  const nameText = "Davi Freire de Menezes";
+  const roleText = " — Backend Developer";
+
+  function typeText(el, text, speed, callback){
+    let i = 0;
+    function step(){
+      if(i <= text.length){
+        el.textContent = text.slice(0, i);
+        i++;
+        setTimeout(step, speed);
+      } else if(callback){ callback(); }
+    }
+    step();
+  }
+
+  function revealBootLines(index){
+    if(index >= bootLines.length){
+      setTimeout(() => {
+        typeText(typedName, nameText, 45, () => {
+          typeText(typedRole, roleText, 30, () => {
+            heroSub.classList.add('show');
+          });
+        });
+      }, 200);
+      return;
+    }
+    bootLines[index].classList.add('show');
+    setTimeout(() => revealBootLines(index + 1), 220);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => revealBootLines(0), 300);
+  });
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  revealEls.forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
